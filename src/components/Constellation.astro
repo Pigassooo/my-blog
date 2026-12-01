@@ -13,13 +13,6 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
     </div>
     <canvas aria-hidden="true"></canvas>
   </div>
-  <div class="instrument-controls" hidden>
-    <span class="drag-hint" aria-hidden="true" data-en="Drag to rotate">拖动旋转</span>
-    <button class="spin" type="button" aria-label="自动旋转" data-en-aria-label="Automatic rotation" aria-pressed="false" title="自动旋转" data-en-title="Start rotation">
-      <i aria-hidden="true"></i>
-    </button>
-    <button class="reset" type="button" aria-label="恢复初始视角" data-en-aria-label="Reset view" title="恢复初始视角" data-en-title="Reset view">↺</button>
-  </div>
 </orion-globe>
 
 <style>
@@ -53,25 +46,6 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
   .meridian { width: 74%; height: 36%; transform: translate(-50%, -50%) rotate(-69deg); }
   .ecliptic { width: 75%; height: 32%; transform: translate(-50%, -50%) rotate(23deg); border-width: 5px; }
   .equator { width: 68%; height: 31%; transform: translate(-50%, -50%) rotate(-28deg); border-width: 2px; }
-  .instrument-controls {
-    display: flex; align-items: center; justify-content: center; gap: 4px; margin-block-start: -1px;
-    color: #d7c6a4; line-height: 1; font: 400 .875rem/1.3 system-ui, sans-serif;
-  }
-  .instrument-controls[hidden] { display: none; }
-  .drag-hint { letter-spacing: .1em; margin-inline-end: .45rem; }
-  .instrument-controls button {
-    display: inline-grid; place-items: center; padding: 0; width: 29px; height: 29px;
-    color: inherit; border: 1px solid #ceb5864d; background: transparent; border-radius: 50%; cursor: pointer;
-  }
-  .instrument-controls button:hover, .instrument-controls button:focus-visible, .spin[aria-pressed="true"] {
-    border-color: #e7c891ae; color: #ffe2a7; background: #dab88411;
-  }
-  .reset { font: 400 1.1rem/1 system-ui, sans-serif; }
-  .spin i { width: 0; height: 0; border: solid transparent; border-width: 4px 0 4px 6px; border-left-color: currentColor; margin-left: 2px; }
-  .spin[aria-pressed="true"] i { width: 7px; height: 8px; border: solid currentColor; border-width: 0 2px; margin: 0; }
-  @media (pointer: coarse) {
-    .instrument-controls button { width: 44px; height: 44px; }
-  }
 </style>
 
 <script>
@@ -83,29 +57,22 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
     connectedCallback() {
       const view = this.querySelector<HTMLElement>('.instrument-view');
       const canvas = this.querySelector('canvas');
-      const controls = this.querySelector<HTMLElement>('.instrument-controls');
-      const spinButton = this.querySelector<HTMLButtonElement>('.spin');
-      const resetButton = this.querySelector<HTMLButtonElement>('.reset');
       const ctx = canvas?.getContext('2d');
-      if (!view || !canvas || !ctx || !controls || !spinButton || !resetButton) return;
+      if (!view || !canvas || !ctx) return;
 
-      let yaw = 0,
-        pitch = 0,
-        automatic = false;
-      let frame = 0,
-        previous = 0;
-      let drag: { id: number; x: number; y: number } | null = null;
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      let automatic = !motion.matches;
+      let yaw = 0;
+      let pitch = 0;
+      let frame = 0;
+      let previous = 0;
+      let drag: { id: number; x: number; y: number } | null = null;
       const initialBox = view.getBoundingClientRect();
       let visible = initialBox.bottom > 0 && initialBox.top < window.innerHeight;
-      let entrancePending = !motion.matches && !document.hidden;
-      let entering = false;
-      let entranceStart: number | undefined;
       const events = new AbortController();
       const { signal } = events;
-      let english = document.documentElement.lang === 'en';
-      const interactiveLabel = '可旋转的黄铜天球仪，内绘猎户座。方向键旋转，Home 键复位。';
-      const interactiveLabelEn = 'A brass celestial globe depicting Orion. Use the arrow keys to rotate and Home to reset the view.';
+      const interactiveLabel = '黄铜天球仪，内绘猎户座。方向键旋转，空格键暂停或继续，Home 键复位。';
+      const interactiveLabelEn = 'A brass celestial globe depicting Orion. Use the arrow keys to rotate, Space to pause or resume, and Home to reset.';
 
       function paint() {
         if (ctx && canvas) drawGlobe(ctx, canvas.width, canvas.height, yaw, pitch);
@@ -113,65 +80,25 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       function tick(now: number) {
         frame = 0;
         if (!visible || document.hidden) return;
-        if (entering) {
-          entranceStart ??= now;
-          const progress = Math.min(1, (now - entranceStart) / 1650);
-          const remainder = (1 - progress) ** 2;
-          yaw = -0.43 * remainder;
-          pitch = 0.15 * remainder;
-          if (progress === 1) endEntrance();
-        } else if (automatic && previous) {
+        if (automatic && !drag && previous) {
           yaw += Math.min(now - previous, 64) * 0.00012;
         }
         previous = now;
         paint();
-        if (entering || automatic) queue();
+        if (automatic && !drag) queue();
       }
       function queue() {
         if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
       }
-      function updateSpinButton() {
-        if (!spinButton) return;
-        const moving = automatic || entering;
-        const titleEn = moving ? 'Pause rotation' : 'Start rotation';
-        spinButton.setAttribute('aria-pressed', String(moving));
-        spinButton.dataset.enTitle = titleEn;
-        spinButton.title = english ? titleEn : moving ? '暂停旋转' : '自动旋转';
-      }
-      function startEntrance() {
-        if (!entrancePending || !visible || document.hidden) return;
-        entrancePending = false;
-        entering = true;
-        yaw = -0.43;
-        pitch = 0.15;
-        updateSpinButton();
-        queue();
-      }
-      function endEntrance(returnToRest = false) {
-        entrancePending = false;
-        if (entering && returnToRest) {
-          yaw = 0;
-          pitch = 0;
-        }
-        entering = false;
-        updateSpinButton();
-      }
-      function setAutomatic(value: boolean) {
-        endEntrance();
-        automatic = value;
+      function refreshAnimation() {
         previous = 0;
-        updateSpinButton();
+        cancelAnimationFrame(frame);
+        frame = 0;
         queue();
       }
       function rotate(x: number, y: number) {
         yaw += x;
         pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + y));
-        queue();
-      }
-      function reset() {
-        setAutomatic(false);
-        yaw = 0;
-        pitch = 0;
         queue();
       }
       function resize() {
@@ -184,47 +111,44 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
         if (visible && !document.hidden) paint();
       }
 
-      startEntrance();
       resize();
+      queue();
       this.setAttribute('data-ready', '');
-      controls.hidden = false;
       view.tabIndex = 0;
       view.setAttribute('role', 'group');
       view.dataset.enAriaLabel = interactiveLabelEn;
       const updateLanguage = () => {
-        view.setAttribute('aria-label', english ? interactiveLabelEn : interactiveLabel);
-        updateSpinButton();
+        view.setAttribute('aria-label', document.documentElement.lang === 'en' ? interactiveLabelEn : interactiveLabel);
       };
       updateLanguage();
-      document.addEventListener('site:language', (event) => {
-        english = (event as CustomEvent<string>).detail === 'en';
-        updateLanguage();
-      }, { signal });
-      spinButton.addEventListener('click', () => setAutomatic(!(automatic || entering)), { signal });
-      resetButton.addEventListener('click', reset, { signal });
+      document.addEventListener('site:language', updateLanguage, { signal });
       view.addEventListener(
         'keydown',
         (event) => {
           const step = event.shiftKey ? 0.35 : 0.12;
           switch (event.key) {
             case 'ArrowLeft':
-              setAutomatic(false);
               rotate(-step, 0);
               break;
             case 'ArrowRight':
-              setAutomatic(false);
               rotate(step, 0);
               break;
             case 'ArrowUp':
-              setAutomatic(false);
               rotate(0, step);
               break;
             case 'ArrowDown':
-              setAutomatic(false);
               rotate(0, -step);
               break;
             case 'Home':
-              reset();
+              yaw = 0;
+              pitch = 0;
+              refreshAnimation();
+              break;
+            case ' ':
+              if (!event.repeat) {
+                automatic = !automatic;
+                refreshAnimation();
+              }
               break;
             default:
               return;
@@ -236,8 +160,7 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       view.addEventListener(
         'pointerdown',
         (event) => {
-          if (!event.isPrimary || event.button !== 0) return;
-          setAutomatic(false);
+          if (!event.isPrimary || event.button !== 0 || drag) return;
           drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
           view.setPointerCapture(event.pointerId);
           view.setAttribute('data-dragging', '');
@@ -255,9 +178,11 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
         },
         { signal },
       );
-      const release = () => {
+      const release = (event: PointerEvent) => {
+        if (drag?.id !== event.pointerId) return;
         drag = null;
         view.removeAttribute('data-dragging');
+        refreshAnimation();
       };
       view.addEventListener('lostpointercapture', release, { signal });
       view.addEventListener('pointercancel', release, { signal });
@@ -267,41 +192,20 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       size.observe(view);
       const viewport = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
-        previous = 0;
-        if (visible) {
-          startEntrance();
-          queue();
-        } else if (entering) {
-          endEntrance(true);
-        }
+        refreshAnimation();
       });
       viewport.observe(view);
-      motion.addEventListener(
-        'change',
-        () => {
-          if (motion.matches) {
-            endEntrance(true);
-            setAutomatic(false);
-          }
-        },
-        { signal },
-      );
-      document.addEventListener(
-        'visibilitychange',
-        () => {
-          previous = 0;
-          if (document.hidden && entering) endEntrance(true);
-          if (!document.hidden) queue();
-        },
-        { signal },
-      );
+      motion.addEventListener('change', () => {
+        automatic = !motion.matches;
+        refreshAnimation();
+      }, { signal });
+      document.addEventListener('visibilitychange', refreshAnimation, { signal });
       this.dispose = () => {
         events.abort();
         size.disconnect();
         viewport.disconnect();
         cancelAnimationFrame(frame);
         this.removeAttribute('data-ready');
-        controls.hidden = true;
       };
     }
 
