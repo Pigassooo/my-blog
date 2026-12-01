@@ -1,53 +1,70 @@
 ---
 import { profile } from '../data/profile';
 import { sitePath } from '../lib/paths';
+import LanguageSwitch from '../components/LanguageSwitch.astro';
 import '../styles/global.css';
 import '../styles/transitions.css';
 
 interface Props {
   title: string;
+  titleEn?: string;
   description?: string;
+  descriptionEn?: string;
+  article?: boolean;
 }
 
-const { title, description = 'Orion Pigasso 的个人作品与文章。' } = Astro.props;
+const {
+  title,
+  titleEn,
+  description = `${profile.name}的个人作品与文章。`,
+  descriptionEn = `Projects and writing by ${profile.nameEn}.`,
+  article = false,
+} = Astro.props;
 const navigation = [
-  { label: '首页', path: '/' },
-  { label: '作品', path: '/projects/' },
-  { label: '文章', path: '/writing/' },
-  { label: '关于我', path: '/about/' },
+  { label: '首页', labelEn: 'Home', path: '/' },
+  { label: '作品', labelEn: 'Projects', path: '/projects/' },
+  { label: '文章', labelEn: 'Writing', path: '/writing/' },
+  { label: '关于我', labelEn: 'About', path: '/about/' },
 ];
 const current = Astro.url.pathname.replace(/\/?$/, '/');
 const pageTitle = title === profile.name ? title : title + ' · ' + profile.name;
+const pageTitleEn = titleEn === profile.nameEn ? titleEn : titleEn && `${titleEn} · ${profile.nameEn}`;
 ---
 <!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
+    <meta name="description" content={description} data-en-content={article ? undefined : descriptionEn} data-mirror-description={article || undefined} />
     <meta name="theme-color" content="#192838" />
-    <title>{pageTitle}</title>
+    <title data-en={pageTitleEn} data-mirror-title={article ? profile.nameEn : undefined}>{pageTitle}</title>
   </head>
   <body>
-    <a class="skip" href="#main">跳至正文</a>
+    <a class="skip" href="#main" data-en="Skip to content">跳至正文</a>
     <header class="masthead">
       <div class="wrap nav-row">
-        <a class="brand" href={sitePath('/')} aria-label="Orion Pigasso 首页">
-          <span class="star-mark" aria-hidden="true">✦</span>Orion
+        <a class="brand" href={sitePath('/')} aria-label={`${profile.name}首页`} data-en-aria-label={`${profile.nameEn} home`}>
+          <span class="star-mark" aria-hidden="true">✦</span><span data-en={profile.nameEn}>{profile.name}</span>
         </a>
-        <nav aria-label="主导航">
-          {navigation.map(({ label, path }) => {
-            const href = sitePath(path);
-            const active = path === '/' ? current === href : current.startsWith(href);
-            return <a href={href} aria-current={active ? (current === href ? 'page' : 'location') : undefined}>{label}</a>;
-          })}
-        </nav>
+        <div class="nav-actions">
+          <nav aria-label="主导航" data-en-aria-label="Main navigation">
+            {navigation.map(({ label, labelEn, path }) => {
+              const href = sitePath(path);
+              const active = path === '/' ? current === href : current.startsWith(href);
+              return <a href={href} data-en={labelEn} aria-current={active ? (current === href ? 'page' : 'location') : undefined}>{label}</a>;
+            })}
+          </nav>
+          <LanguageSwitch />
+        </div>
       </div>
     </header>
+    <div class="translation-note" id="translation-note" hidden>
+      <div class="wrap"><span role="status" aria-live="polite"></span><button type="button" hidden>Retry translation</button></div>
+    </div>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <div class="wrap footer-row">
-        <span>{profile.name}</span>
+        <span data-en={profile.nameEn}>{profile.name}</span>
         <a href={profile.github}>GitHub</a>
       </div>
     </footer>

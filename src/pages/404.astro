@@ -2,13 +2,13 @@
 import Layout from '../layouts/Layout.astro';
 import { sitePath } from '../lib/paths';
 ---
-<Layout title="页面未找到">
+<Layout title="页面未找到" titleEn="Page not found">
   <div class="wrap">
     <header class="page-head">
       <p class="eyebrow">404</p>
-      <h1>页面未找到</h1>
-      <p class="lede">这个地址没有公开页面。</p>
+      <h1 data-en="Page not found">页面未找到</h1>
+      <p class="lede" data-en="There is no public page at this address.">这个地址没有公开页面。</p>
     </header>
-    <a href={sitePath('/')}>返回首页</a>
+    <a href={sitePath('/')} data-en="Back to home">返回首页</a>
   </div>
 </Layout>

@@ -2,3 +2,5 @@
 /dist/
 /.astro/
 .DS_Store
+/.env
+/.env.*

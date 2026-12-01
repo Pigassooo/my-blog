@@ -15,10 +15,10 @@ const { kind, entries } = Astro.props;
     <li>
       <a class="entry" href={sitePath(`/${kind}/${id}/`)}>
         <div>
-          <strong>{data.title}</strong>
-          <p>{data.summary}</p>
+          <strong data-translate>{data.title}</strong>
+          <p data-translate>{data.summary}</p>
         </div>
-        <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+        <time data-local-date datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
       </a>
     </li>
   ))}

@@ -1,5 +1,8 @@
+import { authorName, englishName } from './author-name.mjs';
+
 interface Profile {
   name: string;
+  nameEn: string;
   github: string;
   introduction?: string;
   email?: string;
@@ -8,6 +11,7 @@ interface Profile {
 }
 
 export const profile: Profile = {
-  name: 'Orion Pigasso',
+  name: authorName,
+  nameEn: englishName,
   github: 'https://github.com/Pigassooo',
 };

@@ -2,7 +2,7 @@
 const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[65,71]];
 ---
 <orion-globe class="instrument">
-  <div class="instrument-view" role="img" aria-label="黄铜天球仪，四重刻度圆环环绕绘有猎户座的深蓝星球">
+  <div class="instrument-view" role="img" aria-label="黄铜天球仪，四重刻度圆环环绕绘有猎户座的深蓝星球" data-en-aria-label="A brass celestial globe with four graduated rings around a deep blue sphere depicting Orion">
     <div class="still" aria-hidden="true">
       <i class="static-hoop cradle"></i>
       <div class="enamel">
@@ -14,11 +14,11 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
     <canvas aria-hidden="true"></canvas>
   </div>
   <div class="instrument-controls" hidden>
-    <span class="drag-hint" aria-hidden="true">拖动旋转</span>
-    <button class="spin" type="button" aria-label="自动旋转" aria-pressed="false" title="自动旋转">
+    <span class="drag-hint" aria-hidden="true" data-en="Drag to rotate">拖动旋转</span>
+    <button class="spin" type="button" aria-label="自动旋转" data-en-aria-label="Automatic rotation" aria-pressed="false" title="自动旋转" data-en-title="Start rotation">
       <i aria-hidden="true"></i>
     </button>
-    <button class="reset" type="button" aria-label="恢复初始视角" title="恢复初始视角">↺</button>
+    <button class="reset" type="button" aria-label="恢复初始视角" data-en-aria-label="Reset view" title="恢复初始视角" data-en-title="Reset view">↺</button>
   </div>
 </orion-globe>
 
@@ -103,6 +103,9 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       let entranceStart: number | undefined;
       const events = new AbortController();
       const { signal } = events;
+      let english = document.documentElement.lang === 'en';
+      const interactiveLabel = '可旋转的黄铜天球仪，内绘猎户座。方向键旋转，Home 键复位。';
+      const interactiveLabelEn = 'A brass celestial globe depicting Orion. Use the arrow keys to rotate and Home to reset the view.';
 
       function paint() {
         if (ctx && canvas) drawGlobe(ctx, canvas.width, canvas.height, yaw, pitch);
@@ -128,9 +131,12 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
         if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
       }
       function updateSpinButton() {
+        if (!spinButton) return;
         const moving = automatic || entering;
-        spinButton?.setAttribute('aria-pressed', String(moving));
-        if (spinButton) spinButton.title = moving ? '暂停旋转' : '自动旋转';
+        const titleEn = moving ? 'Pause rotation' : 'Start rotation';
+        spinButton.setAttribute('aria-pressed', String(moving));
+        spinButton.dataset.enTitle = titleEn;
+        spinButton.title = english ? titleEn : moving ? '暂停旋转' : '自动旋转';
       }
       function startEntrance() {
         if (!entrancePending || !visible || document.hidden) return;
@@ -184,7 +190,16 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       controls.hidden = false;
       view.tabIndex = 0;
       view.setAttribute('role', 'group');
-      view.setAttribute('aria-label', '可旋转的黄铜天球仪，内绘猎户座。方向键旋转，Home 键复位。');
+      view.dataset.enAriaLabel = interactiveLabelEn;
+      const updateLanguage = () => {
+        view.setAttribute('aria-label', english ? interactiveLabelEn : interactiveLabel);
+        updateSpinButton();
+      };
+      updateLanguage();
+      document.addEventListener('site:language', (event) => {
+        english = (event as CustomEvent<string>).detail === 'en';
+        updateLanguage();
+      }, { signal });
       spinButton.addEventListener('click', () => setAutomatic(!(automatic || entering)), { signal });
       resetButton.addEventListener('click', reset, { signal });
       view.addEventListener(

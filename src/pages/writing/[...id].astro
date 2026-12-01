@@ -14,17 +14,17 @@ const { title, summary, date, tags } = entry.data;
 const { Content } = await render(entry);
 ---
 
-<Layout title={title} description={summary}>
+<Layout title={title} description={summary} article>
   <article class="wrap reading-page">
     <header class="page-head">
-      <a href={sitePath('/writing/')}>全部文章</a>
-      <h1>{title}</h1>
-      <p class="lede">{summary}</p>
+      <a href={sitePath('/writing/')} data-en="All articles">全部文章</a>
+      <h1 data-translate data-page-title>{title}</h1>
+      <p class="lede" data-translate data-page-summary>{summary}</p>
       <p>
-        <time datetime={date.toISOString()}>{formatDate(date)}</time>
-        {tags.length > 0 && <span> · {tags.join(' · ')}</span>}
+        <time data-local-date datetime={date.toISOString()}>{formatDate(date)}</time>
+        {tags.map((tag) => <> · <span data-translate>{tag}</span></>)}
       </p>
     </header>
-    <div class="prose"><Content /></div>
+    <div class="prose" data-translate><Content /></div>
   </article>
 </Layout>

@@ -1,0 +1,10 @@
+---
+const endpoint = import.meta.env.PUBLIC_TRANSLATION_ENDPOINT ?? '';
+---
+<button id="site-language" class="language-switch" type="button" lang="en"
+  aria-label="Read in English" data-endpoint={endpoint} hidden>English</button>
+
+<script>
+  import { initLanguageSwitch } from '../lib/site-language';
+  initLanguageSwitch();
+</script>

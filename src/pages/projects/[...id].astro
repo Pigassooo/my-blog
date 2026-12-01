@@ -14,23 +14,23 @@ const { title, summary, date, tags, role, repoUrl, demoUrl } = entry.data;
 const { Content } = await render(entry);
 ---
 
-<Layout title={title} description={summary}>
+<Layout title={title} description={summary} article>
   <article class="wrap reading-page">
     <header class="page-head">
-      <a href={sitePath('/projects/')}>全部作品</a>
-      <h1>{title}</h1>
-      <p class="lede">{summary}</p>
-      <p><time datetime={date.toISOString()}>{formatDate(date)}</time></p>
-      {role && <p>我的角色 · {role}</p>}
-      {tags.length > 0 && <p>{tags.join(' · ')}</p>}
+      <a href={sitePath('/projects/')} data-en="All projects">全部作品</a>
+      <h1 data-translate data-page-title>{title}</h1>
+      <p class="lede" data-translate data-page-summary>{summary}</p>
+      <p><time data-local-date datetime={date.toISOString()}>{formatDate(date)}</time></p>
+      {role && <p><span data-en="My role">我的角色</span> · <span data-translate>{role}</span></p>}
+      {tags.length > 0 && <p>{tags.map((tag, index) => <>{index > 0 && ' · '}<span data-translate>{tag}</span></>)}</p>}
       {(repoUrl || demoUrl) && (
         <p class="project-links">
-          {demoUrl && <a href={demoUrl}>查看演示</a>}
-          {repoUrl && <a href={repoUrl}>源代码</a>}
+          {demoUrl && <a href={demoUrl} data-en="View demo">查看演示</a>}
+          {repoUrl && <a href={repoUrl} data-en="Source code">源代码</a>}
         </p>
       )}
     </header>
-    <div class="prose"><Content /></div>
+    <div class="prose" data-translate><Content /></div>
   </article>
 </Layout>
 

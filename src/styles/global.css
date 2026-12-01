@@ -30,6 +30,15 @@ a:hover { color: var(--accent); }
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
 .nav-row { min-height: 4.75rem; }
+.nav-actions { display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 2rem); }
+.language-switch {
+  min-height: 2.5rem; padding: .4rem .85rem; font: inherit; font-size: .9rem;
+  color: var(--brass); background: transparent; border: 1px solid #a18e6d; border-radius: 2px; cursor: pointer;
+}
+.language-switch:hover { color: var(--night); background: var(--brass); }
+.translation-note { border-bottom: 1px solid var(--rule); color: var(--ink); background: #eaf0eb; }
+.translation-note .wrap { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; padding-block: .65rem; font-size: .94rem; }
+.translation-note button { padding: .15rem .4rem; cursor: pointer; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--muted); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font: bold 1.58rem/1 var(--serif); }
 .star-mark { color: var(--brass); font: 1.1rem/1 system-ui; }
 .brand, .nav-row nav a { text-decoration: none; }
@@ -76,7 +85,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   margin: .26em 0 .3em; font: normal clamp(4.5rem, 8.8vw, 8.5rem)/.88 var(--serif);
   letter-spacing: -.062em;
 }
-.hero h1 em { display: block; font-weight: 400; color: #ead2ac; }
+:lang(zh-CN) > #hero-title { letter-spacing: .02em; }
+#hero-title { max-width: 8ch; }
 .hero-intro { max-width: 27rem; color: #d1dcdd; line-height: 1.75; }
 .profile-link {
   display: inline-flex; align-items: center; justify-content: center; padding: .6rem 1.42rem;
@@ -134,12 +144,17 @@ h2 { font: 600 clamp(1.5rem, 3vw, 2.1rem)/1.35 var(--serif); margin: 0; }
   .hero-frame { grid-template-columns: 1fr; padding-block: 2.5rem 1.2rem; }
   .hero-kicker { font-size: .88rem; }
   .hero h1 { font-size: clamp(4.5rem, 15vw, 6.75rem); line-height: .94; }
-  .hero h1 em { display: inline; }
   .instrument-slot { width: min(100%, 25rem); justify-self: center; }
   .home-index { padding-block: 1.8rem; }
   .home-index a { align-items: flex-start; flex-direction: column; gap: .85rem; }
   .home-index a + a { padding-left: clamp(1rem, 6vw, 1.7rem); }
   .home-index a span:not(.glyph) { font-size: .91rem; }
+}
+@media (max-width: 38rem) {
+  .nav-row { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; padding-block: .7rem .3rem; }
+  .nav-actions { display: contents; }
+  .nav-actions nav { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; gap: .6rem; }
+  .language-switch { grid-area: 1 / 2; min-height: 2.75rem; }
 }
 @media (max-width: 25rem) {
   .brand { font-size: 1.3rem; gap: .35rem; }

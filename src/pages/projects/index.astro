@@ -7,14 +7,14 @@ import { getProjects } from '../../lib/content';
 const projects = await getProjects();
 ---
 
-<Layout title="作品" description="项目作品与开发复盘。">
+<Layout title="作品" titleEn="Projects" description="项目作品与开发复盘。" descriptionEn="Project case studies and development retrospectives.">
   <div class="wrap">
     <header class="page-head collection-head">
-      <div><h1>作品集</h1><p class="lede">项目案例与开发复盘</p></div>
+      <div><h1 data-en="Projects">作品集</h1><p class="lede" data-en="Case studies and development retrospectives">项目案例与开发复盘</p></div>
       <SectionGlyph kind="projects" />
     </header>
     {projects.length > 0
       ? <EntryList kind="projects" entries={projects} />
-      : <p class="empty-state">这里还没有公开的作品。</p>}
+      : <p class="empty-state" data-en="No projects have been published yet.">这里还没有公开的作品。</p>}
   </div>
 </Layout>

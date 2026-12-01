@@ -8,39 +8,38 @@ import { getFeaturedProjects, getPosts } from '../lib/content';
 import { sitePath } from '../lib/paths';
 
 const [projects, posts] = await Promise.all([getFeaturedProjects(), getPosts()]);
-const [firstName, ...rest] = profile.name.split(' ');
 ---
-<Layout title={profile.name}>
+<Layout title={profile.name} titleEn={profile.nameEn}>
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-frame">
       <div class="hero-copy">
-        <p class="hero-kicker">个人作品与写作</p>
-        <h1 id="hero-title">{firstName}{' '}<em>{rest.join(' ')}</em></h1>
-        {profile.introduction && <p class="hero-intro">{profile.introduction}</p>}
-        <a class="profile-link" href={sitePath('/about/')}>关于我</a>
+        <p class="hero-kicker" data-en="Projects and writing">个人作品与写作</p>
+        <h1 id="hero-title" data-en={profile.nameEn}>{profile.name}</h1>
+        {profile.introduction && <p class="hero-intro" data-translate>{profile.introduction}</p>}
+        <a class="profile-link" href={sitePath('/about/')} data-en="About me">关于我</a>
       </div>
       <div class="instrument-slot"><Constellation /></div>
     </div>
   </section>
-  <nav class="wrap home-index" aria-label="内容目录">
+  <nav class="wrap home-index" aria-label="内容目录" data-en-aria-label="Explore the site">
     <a href={sitePath('/projects/')}>
       <SectionGlyph kind="projects" />
-      <div><strong>作品集</strong><span>项目案例与开发复盘</span></div>
+      <div><strong data-en="Projects">作品集</strong><span data-en="Case studies and development retrospectives">项目案例与开发复盘</span></div>
     </a>
     <a href={sitePath('/writing/')}>
       <SectionGlyph kind="writing" />
-      <div><strong>文章</strong><span>技术写作与个人随笔</span></div>
+      <div><strong data-en="Writing">文章</strong><span data-en="Technical articles and personal essays">技术写作与个人随笔</span></div>
     </a>
   </nav>
   {projects.length > 0 && (
     <section class="wrap selection">
-      <div class="section-head"><h2>精选作品</h2><a href={sitePath('/projects/')}>全部作品</a></div>
+      <div class="section-head"><h2 data-en="Featured projects">精选作品</h2><a href={sitePath('/projects/')} data-en="All projects">全部作品</a></div>
       <EntryList kind="projects" entries={projects.slice(0, 3)} />
     </section>
   )}
   {posts.length > 0 && (
     <section class="wrap selection">
-      <div class="section-head"><h2>近期文章</h2><a href={sitePath('/writing/')}>全部文章</a></div>
+      <div class="section-head"><h2 data-en="Recent articles">近期文章</h2><a href={sitePath('/writing/')} data-en="All articles">全部文章</a></div>
       <EntryList kind="writing" entries={posts.slice(0, 3)} />
     </section>
   )}
