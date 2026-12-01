@@ -4,13 +4,13 @@ import { profile } from '../data/profile';
 import { sitePath } from '../lib/paths';
 ---
 <Layout title="关于我">
-  <div class="wrap">
+  <div class="wrap about-page">
     <header class="page-head">
       <p class="eyebrow">关于我</p>
       <h1>{profile.name}</h1>
       {profile.introduction && <p class="lede">{profile.introduction}</p>}
     </header>
-    <dl class="profile-links">
+    <dl class="profile-links" aria-label="个人链接">
       <div><dt>GitHub</dt><dd><a href={profile.github}>@{new URL(profile.github).pathname.slice(1)}</a></dd></div>
       {profile.email && <div><dt>邮箱</dt><dd><a href={'mailto:' + profile.email}>{profile.email}</a></dd></div>}
       {profile.resumePath && <div><dt>简历</dt><dd><a href={sitePath(profile.resumePath)}>查看简历（PDF）</a></dd></div>}

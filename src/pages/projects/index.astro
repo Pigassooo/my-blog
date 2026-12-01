@@ -1,5 +1,6 @@
 ---
 import EntryList from '../../components/EntryList.astro';
+import SectionGlyph from '../../components/SectionGlyph.astro';
 import Layout from '../../layouts/Layout.astro';
 import { getProjects } from '../../lib/content';
 
@@ -8,7 +9,10 @@ const projects = await getProjects();
 
 <Layout title="作品" description="项目作品与开发复盘。">
   <div class="wrap">
-    <header class="page-head"><h1>作品</h1></header>
+    <header class="page-head collection-head">
+      <div><h1>作品集</h1><p class="lede">项目案例与开发复盘</p></div>
+      <SectionGlyph kind="projects" />
+    </header>
     {projects.length > 0
       ? <EntryList kind="projects" entries={projects} />
       : <p class="empty-state">这里还没有公开的作品。</p>}

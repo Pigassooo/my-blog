@@ -1,0 +1,39 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  /* Keep the header and footer in the normal page. Only capture the main content. */
+  :root {
+    view-transition-name: none;
+  }
+
+  #main {
+    view-transition-name: page-content;
+  }
+
+  ::view-transition-group(page-content) {
+    animation: none;
+  }
+
+  ::view-transition-old(page-content) {
+    display: none;
+  }
+
+  ::view-transition-new(page-content) {
+    animation: content-arrive 200ms ease-out both;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes content-arrive {
+  from {
+    opacity: 0.2;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

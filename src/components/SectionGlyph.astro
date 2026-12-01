@@ -1,0 +1,43 @@
+---
+interface Props {
+  kind: 'projects' | 'writing';
+}
+const { kind } = Astro.props;
+---
+<span class:list={['glyph', kind]} aria-hidden="true"><i></i></span>
+<style>
+  .glyph {
+    width: 1.4em;
+    height: 1.4em;
+    flex: none;
+    position: relative;
+    display: inline-block;
+    color: var(--accent);
+  }
+  .glyph::before, .glyph::after, i { position: absolute; display: block; }
+  .projects::before, .projects::after, .projects i {
+    content: '';
+    width: .85em;
+    height: .85em;
+    left: .24em;
+    border: 1px solid;
+    transform: rotate(-30deg) skewX(30deg) scaleY(.83);
+  }
+  .projects::before { top: .03em; background: var(--paper); z-index: 2; }
+  .projects i { top: .24em; background: var(--paper); z-index: 1; }
+  .projects::after { top: .46em; }
+  .writing::before {
+    content: '';
+    inset: .07em .16em .12em .25em;
+    border: 1px solid;
+    box-shadow: -.14em .1em 0 -.04em var(--paper), -.17em .13em 0 -.04em;
+  }
+  .writing i {
+    top: .45em;
+    left: .48em;
+    width: .46em;
+    height: 1px;
+    background: currentColor;
+    box-shadow: 0 .24em currentColor;
+  }
+</style>

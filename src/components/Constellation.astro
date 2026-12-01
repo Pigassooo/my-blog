@@ -1,60 +1,298 @@
 ---
-// The coordinates sketch Orion's shoulders, belt and feet on a square chart.
-const stars = [
-  [27, 18], [70, 24], [55, 45], [48, 49], [41, 53], [24, 82], [76, 77],
-];
-const lines = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [4, 5], [5, 6], [6, 2]];
+const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[65,71]];
 ---
-<div class="sky" aria-hidden="true">
-  <div class="chart">
-    {lines.map(([a, b]) => {
-      const [x, y] = stars[a];
-      const dx = stars[b][0] - x;
-      const dy = stars[b][1] - y;
-      return <i class="line" style={{ left: x + '%', top: y + '%', width: Math.hypot(dx, dy) + '%', transform: 'rotate(' + Math.atan2(dy, dx) + 'rad)' }} />;
-    })}
-    {stars.map(([x, y], i) => (
-      <i class:list={['star', { bright: i === 0 || i === 6 }]} style={{ left: x + '%', top: y + '%' }} />
-    ))}
+<orion-globe class="instrument">
+  <div class="instrument-view" role="img" aria-label="黄铜天球仪，四重刻度圆环环绕绘有猎户座的深蓝星球">
+    <div class="still" aria-hidden="true">
+      <i class="static-hoop cradle"></i>
+      <div class="enamel">
+        {fallbackStars.map(([x,y]) => <i style={{ left: x + '%', top: y + '%' }}></i>)}
+      </div>
+      <i class="static-hoop meridian"></i><i class="static-hoop equator"></i>
+      <i class="static-hoop ecliptic"></i>
+    </div>
+    <canvas aria-hidden="true"></canvas>
   </div>
-</div>
+  <div class="instrument-controls" hidden>
+    <span class="drag-hint" aria-hidden="true">拖动旋转</span>
+    <button class="spin" type="button" aria-label="自动旋转" aria-pressed="false" title="自动旋转">
+      <i aria-hidden="true"></i>
+    </button>
+    <button class="reset" type="button" aria-label="恢复初始视角" title="恢复初始视角">↺</button>
+  </div>
+</orion-globe>
+
 <style>
-  .sky {
-    position: relative;
-    width: 100%;
-    max-width: 26rem;
-    aspect-ratio: 1;
-    justify-self: center;
-    background:
-      radial-gradient(circle, #b6ced660 0 1px, transparent 1.6px) 8px 4px / 43px 47px,
-      radial-gradient(circle, #b6ced63d 0 1px, transparent 1.5px) 23px 8px / 71px 61px;
-    mask-image: radial-gradient(ellipse, #000 14%, #000e 59%, transparent 74%);
+  .instrument {
+    position: relative; display: block; width: 100%; max-width: 39rem;
+    min-width: 0; justify-self: center; color: #ead6a9; isolation: isolate;
   }
-  .sky::before, .sky::after {
-    content: '';
-    position: absolute;
-    border: 1px solid #aac6d12e;
-    border-radius: 50%;
-    inset: 5%;
+  .instrument-view {
+    position: relative; width: 100%; aspect-ratio: 390 / 350;
+    touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
   }
-  .sky::after {
-    inset: 13% -10%;
-    transform: rotate(-40deg);
-    border-style: dashed;
-    border-color: #aac6d126;
+  .instrument-view[tabindex] { cursor: grab; }
+  .instrument-view[data-dragging] { cursor: grabbing; }
+  .instrument-view:focus-visible { outline: 1px dashed #eac891; outline-offset: -5px; border-radius: .5rem; }
+  canvas, .still { position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas { display: block; opacity: 0; }
+  [data-ready] canvas { opacity: 1; }
+  [data-ready] .still { visibility: hidden; }
+  .static-hoop, .enamel { display: block; position: absolute; left: 50%; top: 50%; border-radius: 50%; }
+  .enamel {
+    width: 53%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1px solid #728b92;
+    background: repeating-radial-gradient(ellipse at 22% 28%, transparent 0 11%, #b4cdd026 11.2% 11.5%, transparent 11.8% 22%),
+      radial-gradient(at 35% 28%, #395969, #173647 62%, #0c2435 93%, #385865);
   }
-  .chart { position: absolute; inset: 8%; }
-  .line, .star { position: absolute; }
-  .line { height: 1px; transform-origin: left center; background: #d9c49c88; }
-  .star {
-    width: 5px; aspect-ratio: 1; border-radius: 50%;
-    transform: translate(-50%, -50%); background: #f6da9c;
-    box-shadow: 0 0 9px #ffda8699;
+  .enamel i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff4cc;
+    box-shadow: 0 0 6px #ffd98b;
   }
-  .bright { width: 9px; background: #fff5dc; box-shadow: 0 0 0 4px #eec7811f, 0 0 16px #ffd68b77; }
-  .bright::after, .bright::before {
-    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: 20px; height: 1px; background: #fff2caa6;
+  .static-hoop { border: 3px double #d3b47e; box-shadow: 0 1px 1px #6c5438, inset 0 1px .5px #f3dba0; }
+  .cradle { width: 77%; height: 70%; transform: translate(-50%, -50%) rotate(-56deg); }
+  .meridian { width: 74%; height: 36%; transform: translate(-50%, -50%) rotate(-69deg); }
+  .ecliptic { width: 75%; height: 32%; transform: translate(-50%, -50%) rotate(23deg); border-width: 5px; }
+  .equator { width: 68%; height: 31%; transform: translate(-50%, -50%) rotate(-28deg); border-width: 2px; }
+  .instrument-controls {
+    display: flex; align-items: center; justify-content: center; gap: 4px; margin-block-start: -1px;
+    color: #d7c6a4; line-height: 1; font: 400 .875rem/1.3 system-ui, sans-serif;
   }
-  .bright::after { width: 1px; height: 20px; }
+  .instrument-controls[hidden] { display: none; }
+  .drag-hint { letter-spacing: .1em; margin-inline-end: .45rem; }
+  .instrument-controls button {
+    display: inline-grid; place-items: center; padding: 0; width: 29px; height: 29px;
+    color: inherit; border: 1px solid #ceb5864d; background: transparent; border-radius: 50%; cursor: pointer;
+  }
+  .instrument-controls button:hover, .instrument-controls button:focus-visible, .spin[aria-pressed="true"] {
+    border-color: #e7c891ae; color: #ffe2a7; background: #dab88411;
+  }
+  .reset { font: 400 1.1rem/1 system-ui, sans-serif; }
+  .spin i { width: 0; height: 0; border: solid transparent; border-width: 4px 0 4px 6px; border-left-color: currentColor; margin-left: 2px; }
+  .spin[aria-pressed="true"] i { width: 7px; height: 8px; border: solid currentColor; border-width: 0 2px; margin: 0; }
+  @media (pointer: coarse) {
+    .instrument-controls button { width: 44px; height: 44px; }
+  }
 </style>
+
+<script>
+  import { drawGlobe } from './celestialGlobe';
+
+  class OrionGlobe extends HTMLElement {
+    private dispose?: () => void;
+
+    connectedCallback() {
+      const view = this.querySelector<HTMLElement>('.instrument-view');
+      const canvas = this.querySelector('canvas');
+      const controls = this.querySelector<HTMLElement>('.instrument-controls');
+      const spinButton = this.querySelector<HTMLButtonElement>('.spin');
+      const resetButton = this.querySelector<HTMLButtonElement>('.reset');
+      const ctx = canvas?.getContext('2d');
+      if (!view || !canvas || !ctx || !controls || !spinButton || !resetButton) return;
+
+      let yaw = 0,
+        pitch = 0,
+        automatic = false;
+      let frame = 0,
+        previous = 0;
+      let drag: { id: number; x: number; y: number } | null = null;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const initialBox = view.getBoundingClientRect();
+      let visible = initialBox.bottom > 0 && initialBox.top < window.innerHeight;
+      let entrancePending = !motion.matches && !document.hidden;
+      let entering = false;
+      let entranceStart: number | undefined;
+      const events = new AbortController();
+      const { signal } = events;
+
+      function paint() {
+        if (ctx && canvas) drawGlobe(ctx, canvas.width, canvas.height, yaw, pitch);
+      }
+      function tick(now: number) {
+        frame = 0;
+        if (!visible || document.hidden) return;
+        if (entering) {
+          entranceStart ??= now;
+          const progress = Math.min(1, (now - entranceStart) / 1650);
+          const remainder = (1 - progress) ** 2;
+          yaw = -0.43 * remainder;
+          pitch = 0.15 * remainder;
+          if (progress === 1) endEntrance();
+        } else if (automatic && previous) {
+          yaw += Math.min(now - previous, 64) * 0.00012;
+        }
+        previous = now;
+        paint();
+        if (entering || automatic) queue();
+      }
+      function queue() {
+        if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
+      }
+      function updateSpinButton() {
+        const moving = automatic || entering;
+        spinButton?.setAttribute('aria-pressed', String(moving));
+        if (spinButton) spinButton.title = moving ? '暂停旋转' : '自动旋转';
+      }
+      function startEntrance() {
+        if (!entrancePending || !visible || document.hidden) return;
+        entrancePending = false;
+        entering = true;
+        yaw = -0.43;
+        pitch = 0.15;
+        updateSpinButton();
+        queue();
+      }
+      function endEntrance(returnToRest = false) {
+        entrancePending = false;
+        if (entering && returnToRest) {
+          yaw = 0;
+          pitch = 0;
+        }
+        entering = false;
+        updateSpinButton();
+      }
+      function setAutomatic(value: boolean) {
+        endEntrance();
+        automatic = value;
+        previous = 0;
+        updateSpinButton();
+        queue();
+      }
+      function rotate(x: number, y: number) {
+        yaw += x;
+        pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + y));
+        queue();
+      }
+      function reset() {
+        setAutomatic(false);
+        yaw = 0;
+        pitch = 0;
+        queue();
+      }
+      function resize() {
+        if (!view || !canvas) return;
+        const rect = view.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const density = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * density);
+        canvas.height = Math.round(rect.height * density);
+        if (visible && !document.hidden) paint();
+      }
+
+      startEntrance();
+      resize();
+      this.setAttribute('data-ready', '');
+      controls.hidden = false;
+      view.tabIndex = 0;
+      view.setAttribute('role', 'group');
+      view.setAttribute('aria-label', '可旋转的黄铜天球仪，内绘猎户座。方向键旋转，Home 键复位。');
+      spinButton.addEventListener('click', () => setAutomatic(!(automatic || entering)), { signal });
+      resetButton.addEventListener('click', reset, { signal });
+      view.addEventListener(
+        'keydown',
+        (event) => {
+          const step = event.shiftKey ? 0.35 : 0.12;
+          switch (event.key) {
+            case 'ArrowLeft':
+              setAutomatic(false);
+              rotate(-step, 0);
+              break;
+            case 'ArrowRight':
+              setAutomatic(false);
+              rotate(step, 0);
+              break;
+            case 'ArrowUp':
+              setAutomatic(false);
+              rotate(0, step);
+              break;
+            case 'ArrowDown':
+              setAutomatic(false);
+              rotate(0, -step);
+              break;
+            case 'Home':
+              reset();
+              break;
+            default:
+              return;
+          }
+          event.preventDefault();
+        },
+        { signal },
+      );
+      view.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          setAutomatic(false);
+          drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          view.setPointerCapture(event.pointerId);
+          view.setAttribute('data-dragging', '');
+        },
+        { signal },
+      );
+      view.addEventListener(
+        'pointermove',
+        (event) => {
+          if (!drag || drag.id !== event.pointerId) return;
+          const speed = 3.5 / Math.max(100, view.clientWidth);
+          rotate((event.clientX - drag.x) * speed, (event.clientY - drag.y) * speed);
+          drag.x = event.clientX;
+          drag.y = event.clientY;
+        },
+        { signal },
+      );
+      const release = () => {
+        drag = null;
+        view.removeAttribute('data-dragging');
+      };
+      view.addEventListener('lostpointercapture', release, { signal });
+      view.addEventListener('pointercancel', release, { signal });
+      view.addEventListener('pointerup', release, { signal });
+
+      const size = new ResizeObserver(resize);
+      size.observe(view);
+      const viewport = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        previous = 0;
+        if (visible) {
+          startEntrance();
+          queue();
+        } else if (entering) {
+          endEntrance(true);
+        }
+      });
+      viewport.observe(view);
+      motion.addEventListener(
+        'change',
+        () => {
+          if (motion.matches) {
+            endEntrance(true);
+            setAutomatic(false);
+          }
+        },
+        { signal },
+      );
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          previous = 0;
+          if (document.hidden && entering) endEntrance(true);
+          if (!document.hidden) queue();
+        },
+        { signal },
+      );
+      this.dispose = () => {
+        events.abort();
+        size.disconnect();
+        viewport.disconnect();
+        cancelAnimationFrame(frame);
+        this.removeAttribute('data-ready');
+        controls.hidden = true;
+      };
+    }
+
+    disconnectedCallback() {
+      this.dispose?.();
+    }
+  }
+  if (!customElements.get('orion-globe')) customElements.define('orion-globe', OrionGlobe);
+</script>
