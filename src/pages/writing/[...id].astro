@@ -1,0 +1,30 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate, getPosts } from '../../lib/content';
+import { sitePath } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { title, summary, date, tags } = entry.data;
+const { Content } = await render(entry);
+---
+
+<Layout title={title} description={summary}>
+  <article class="wrap">
+    <header class="page-head">
+      <a href={sitePath('/writing/')}>全部文章</a>
+      <h1>{title}</h1>
+      <p class="lede">{summary}</p>
+      <p>
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        {tags.length > 0 && <span> · {tags.join(' · ')}</span>}
+      </p>
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</Layout>

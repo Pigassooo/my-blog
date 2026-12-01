@@ -1,0 +1,54 @@
+---
+import { profile } from '../data/profile';
+import { sitePath } from '../lib/paths';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Orion Pigasso 的个人作品与文章。' } = Astro.props;
+const navigation = [
+  { label: '首页', path: '/' },
+  { label: '作品', path: '/projects/' },
+  { label: '文章', path: '/writing/' },
+  { label: '关于我', path: '/about/' },
+];
+const current = Astro.url.pathname.replace(/\/?$/, '/');
+const pageTitle = title === profile.name ? title : title + ' · ' + profile.name;
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#192838" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳至正文</a>
+    <header class="masthead">
+      <div class="wrap nav-row">
+        <a class="brand" href={sitePath('/')} aria-label="Orion Pigasso 首页">
+          <span class="star-mark" aria-hidden="true">✦</span>Orion
+        </a>
+        <nav aria-label="主导航">
+          {navigation.map(({ label, path }) => {
+            const href = sitePath(path);
+            const active = path === '/' ? current === href : current.startsWith(href);
+            return <a href={href} aria-current={active ? (current === href ? 'page' : 'location') : undefined}>{label}</a>;
+          })}
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <span>{profile.name}</span>
+        <a href={profile.github}>GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>

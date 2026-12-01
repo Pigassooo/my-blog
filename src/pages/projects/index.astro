@@ -1,0 +1,16 @@
+---
+import EntryList from '../../components/EntryList.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getProjects } from '../../lib/content';
+
+const projects = await getProjects();
+---
+
+<Layout title="作品" description="项目作品与开发复盘。">
+  <div class="wrap">
+    <header class="page-head"><h1>作品</h1></header>
+    {projects.length > 0
+      ? <EntryList kind="projects" entries={projects} />
+      : <p class="empty-state">这里还没有公开的作品。</p>}
+  </div>
+</Layout>

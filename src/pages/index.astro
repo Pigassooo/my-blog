@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Constellation from '../components/Constellation.astro';
+import EntryList from '../components/EntryList.astro';
+import { profile } from '../data/profile';
+import { getFeaturedProjects, getPosts } from '../lib/content';
+import { sitePath } from '../lib/paths';
+
+const [projects, posts] = await Promise.all([getFeaturedProjects(), getPosts()]);
+---
+<Layout title={profile.name}>
+  <div class="wrap home">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="hero-kicker">个人作品与写作</p>
+        <h1 id="hero-title">{profile.name}</h1>
+        {profile.introduction && <p class="hero-intro">{profile.introduction}</p>}
+        <div class="hero-links">
+          <a href={sitePath('/projects/')}>浏览作品</a>
+          <a href={sitePath('/writing/')}>阅读文章</a>
+        </div>
+      </div>
+      <Constellation />
+    </section>
+    {projects.length > 0 && (
+      <section class="selection">
+        <div class="section-head"><h2>精选作品</h2><a href={sitePath('/projects/')}>全部作品</a></div>
+        <EntryList kind="projects" entries={projects.slice(0, 3)} />
+      </section>
+    )}
+    {posts.length > 0 && (
+      <section class="selection">
+        <div class="section-head"><h2>近期文章</h2><a href={sitePath('/writing/')}>全部文章</a></div>
+        <EntryList kind="writing" entries={posts.slice(0, 3)} />
+      </section>
+    )}
+  </div>
+</Layout>

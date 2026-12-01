@@ -1,0 +1,60 @@
+---
+// The coordinates sketch Orion's shoulders, belt and feet on a square chart.
+const stars = [
+  [27, 18], [70, 24], [55, 45], [48, 49], [41, 53], [24, 82], [76, 77],
+];
+const lines = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [4, 5], [5, 6], [6, 2]];
+---
+<div class="sky" aria-hidden="true">
+  <div class="chart">
+    {lines.map(([a, b]) => {
+      const [x, y] = stars[a];
+      const dx = stars[b][0] - x;
+      const dy = stars[b][1] - y;
+      return <i class="line" style={{ left: x + '%', top: y + '%', width: Math.hypot(dx, dy) + '%', transform: 'rotate(' + Math.atan2(dy, dx) + 'rad)' }} />;
+    })}
+    {stars.map(([x, y], i) => (
+      <i class:list={['star', { bright: i === 0 || i === 6 }]} style={{ left: x + '%', top: y + '%' }} />
+    ))}
+  </div>
+</div>
+<style>
+  .sky {
+    position: relative;
+    width: 100%;
+    max-width: 26rem;
+    aspect-ratio: 1;
+    justify-self: center;
+    background:
+      radial-gradient(circle, #b6ced660 0 1px, transparent 1.6px) 8px 4px / 43px 47px,
+      radial-gradient(circle, #b6ced63d 0 1px, transparent 1.5px) 23px 8px / 71px 61px;
+    mask-image: radial-gradient(ellipse, #000 14%, #000e 59%, transparent 74%);
+  }
+  .sky::before, .sky::after {
+    content: '';
+    position: absolute;
+    border: 1px solid #aac6d12e;
+    border-radius: 50%;
+    inset: 5%;
+  }
+  .sky::after {
+    inset: 13% -10%;
+    transform: rotate(-40deg);
+    border-style: dashed;
+    border-color: #aac6d126;
+  }
+  .chart { position: absolute; inset: 8%; }
+  .line, .star { position: absolute; }
+  .line { height: 1px; transform-origin: left center; background: #d9c49c88; }
+  .star {
+    width: 5px; aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%); background: #f6da9c;
+    box-shadow: 0 0 9px #ffda8699;
+  }
+  .bright { width: 9px; background: #fff5dc; box-shadow: 0 0 0 4px #eec7811f, 0 0 16px #ffd68b77; }
+  .bright::after, .bright::before {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 20px; height: 1px; background: #fff2caa6;
+  }
+  .bright::after { width: 1px; height: 20px; }
+</style>

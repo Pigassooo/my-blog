@@ -1,0 +1,43 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate, getProjects } from '../../lib/content';
+import { sitePath } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { title, summary, date, tags, role, repoUrl, demoUrl } = entry.data;
+const { Content } = await render(entry);
+---
+
+<Layout title={title} description={summary}>
+  <article class="wrap">
+    <header class="page-head">
+      <a href={sitePath('/projects/')}>全部作品</a>
+      <h1>{title}</h1>
+      <p class="lede">{summary}</p>
+      <p><time datetime={date.toISOString()}>{formatDate(date)}</time></p>
+      {role && <p>我的角色 · {role}</p>}
+      {tags.length > 0 && <p>{tags.join(' · ')}</p>}
+      {(repoUrl || demoUrl) && (
+        <p class="project-links">
+          {demoUrl && <a href={demoUrl}>查看演示</a>}
+          {repoUrl && <a href={repoUrl}>源代码</a>}
+        </p>
+      )}
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</Layout>
+
+<style>
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+  }
+</style>
