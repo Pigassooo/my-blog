@@ -48,12 +48,16 @@ function ring(
   return { sections, ruled, bronze, normal: frame.normal };
 }
 
-const rings = [
-  ring(150, 6.2, 1.7, plane(64, 33), 144, true),
-  ring(139, 4.8, 1.6, plane(68, -66), 120, true, true),
-  ring(130, 2.4, 1, plane(29, 64), 112),
-  ring(145, 10.8, 1.7, plane(-22, 67), 144, true),
-];
+function buildRings(subdivisions: number) {
+  return [
+    ring(150, 6.2, 1.7, plane(64, 33), 144 * subdivisions, true),
+    ring(139, 4.8, 1.6, plane(68, -66), 120 * subdivisions, true, true),
+    ring(130, 2.4, 1, plane(29, 64), 112 * subdivisions),
+    ring(145, 10.8, 1.7, plane(-22, 67), 144 * subdivisions, true),
+  ];
+}
+const rings = buildRings(1);
+const closeupRings = buildRings(2);
 
 const globeFrame = plane(-22, 67);
 const graticule = [
@@ -106,6 +110,12 @@ const connections = [
   [0, 8],
   [8, 9],
 ];
+// Paths follow the engraved Orion edges from the first label to the second.
+const chapterLines = new Map<string, readonly number[]>([
+  ['education', [5, 6]],
+  ['internships', [0, 5]],
+  ['project-experience', [3, 4, 5]],
+]);
 const fieldStars = Array.from({ length: 150 }, (_, i) => {
   const y = 1 - ((i + 0.5) * 2) / 150,
     angle = i * 2.399963229728653;
@@ -132,29 +142,48 @@ function brass(amount: number, bronze = false) {
     : `rgb(${78 + Math.round(174 * f)},${53 + Math.round(169 * f)},${27 + Math.round(143 * f)})`;
 }
 
-export function drawGlobe(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  yaw: number,
-  pitch: number,
-) {
+export type GlobeOrientation = { yaw: number; pitch: number };
+type Framing = {
+  x: number; y: number; width: number; height: number; roll: number; zoom: number;
+  hardwareOpacity?: number;
+  highlights?: Readonly<Record<string, number>>;
+};
+
+function projector({ yaw, pitch }: GlobeOrientation) {
   const cY = Math.cos(yaw),
     sY = Math.sin(yaw),
     cP = Math.cos(pitch),
     sP = Math.sin(pitch);
-  const scale = Math.min(width / 390, height / 350);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  ctx.setTransform(scale, 0, 0, scale, width / 2, height / 2);
-  ctx.lineJoin = 'round';
-  function project(p: Point): ScreenPoint {
+  return (p: Point): ScreenPoint => {
     const x = p.x * cY + p.z * sY,
       z = p.z * cY - p.x * sY;
     const depth = p.y * sP + z * cP;
     const perspective = 810 / (810 - depth);
     return { x: x * perspective, y: -(p.y * cP - z * sP) * perspective, z: depth };
-  }
+  };
+}
+
+export function projectChapterLine(id: string, pose: GlobeOrientation): ScreenPoint[] {
+  const project = projector(pose);
+  return (chapterLines.get(id) ?? []).map(index => project(orion[index]));
+}
+
+// Framing is in backing-store pixels. The viewport clips the enlarged geometry when used as a backdrop.
+export function drawGlobe(ctx: CanvasRenderingContext2D, pose: GlobeOrientation, framing?: Framing) {
+  const { width, height } = ctx.canvas;
+  const camera = framing ?? { x: width / 2, y: height / 2, width, height, roll: 0, zoom: 1 };
+  const hardware = unit(framing?.hardwareOpacity ?? 1);
+  const chart = 1 - hardware;
+  const detail = unit((camera.zoom - 1) / 2);
+  const fine = 1 / Math.max(1, camera.zoom);
+  const project = projector(pose);
+  const scale = Math.min(camera.width / 390, camera.height / 350);
+  const cos = Math.cos(radians(camera.roll)) * scale;
+  const sin = Math.sin(radians(camera.roll)) * scale;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.setTransform(cos, sin, -sin, cos, camera.x, camera.y);
+  ctx.lineJoin = 'round';
   function stroke(a: XY, b: XY, color: string, weight: number) {
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -203,16 +232,24 @@ export function drawGlobe(
   circle(0, 0, 171, glow);
 
   const surfaces: Surface[] = [];
-  for (const band of rings) {
+  for (const band of hardware === 0 ? [] : framing ? closeupRings : rings) {
     const sections = band.sections.map((section) => section.map(project));
     const facing = project(band.normal).z >= 0;
     sections.forEach((corners, index) => {
+      if (framing) {
+        // Skip offscreen pieces of the rings in a close-up. Each piece fits within 24 model units.
+        const p = corners[0];
+        const x = camera.x + cos * p.x - sin * p.y;
+        const y = camera.y + sin * p.x + cos * p.y;
+        const margin = 24 * scale;
+        if (x < -margin || y < -margin || x > width + margin || y > height + margin) return;
+      }
       const next = sections[(index + 1) % sections.length];
       surfaces.push({
         corners,
         next,
         z: (corners[0].z + next[0].z) / 2,
-        index,
+        index: framing ? index / 2 : index,
         ruled: band.ruled,
         bronze: band.bronze,
         facing,
@@ -235,15 +272,16 @@ export function drawGlobe(
     face(a[outer], b[outer], b[inner], a[inner], brass(shade, s.bronze));
     stroke(a[outer], b[outer], brass(shade + 0.23, s.bronze), 0.72);
     stroke(a[inner], b[inner], brass(shade - 0.32, s.bronze), 0.53);
-    if (s.ruled && s.index % 2 === 0) {
-      const extent = s.index % 12 === 0 ? 0.82 : s.index % 6 === 0 ? 0.62 : 0.32;
+    const fineTick = s.index % 2 === 1 && detail > 0;
+    if (s.ruled && (s.index % 2 === 0 || fineTick)) {
+      const extent = fineTick ? 0.17 : s.index % 12 === 0 ? 0.82 : s.index % 6 === 0 ? 0.62 : 0.32;
       const p = a[outer],
         q = a[inner];
       stroke(
         { x: p.x + (q.x - p.x) * 0.13, y: p.y + (q.y - p.y) * 0.13 },
         { x: p.x + (q.x - p.x) * extent, y: p.y + (q.y - p.y) * extent },
         brass(shade - 0.47, s.bronze),
-        0.7,
+        fineTick ? 0.24 * detail : 0.7 - 0.22 * detail,
       );
     }
   }
@@ -278,9 +316,14 @@ export function drawGlobe(
     return end.z;
   }
   const northIsNear = project(point(0.42, 0.865, 0.272)).z >= 0;
-  spindle(northIsNear ? -1 : 1);
   let split = 0;
-  while (split < surfaces.length && surfaces[split].z < 0) drawBand(surfaces[split++]);
+  if (hardware > 0) {
+    ctx.save();
+    ctx.globalAlpha *= hardware;
+    spindle(northIsNear ? -1 : 1);
+    while (split < surfaces.length && surfaces[split].z < 0) drawBand(surfaces[split++]);
+    ctx.restore();
+  }
 
   // The opaque sphere hides the far halves of the hoops and celestial lines.
   const edge = globeRadius / Math.sqrt(1 - (globeRadius / 810) ** 2);
@@ -291,10 +334,13 @@ export function drawGlobe(
   enamel.addColorStop(0.94, '#0e2333');
   enamel.addColorStop(1, '#53747c');
   circle(0, 0, edge, enamel);
+  if (chart > 0) circle(0, 0, edge, `rgba(3,16,29,${.54 * chart})`);
+  ctx.save();
+  ctx.globalAlpha *= 1 - .35 * chart;
   ctx.beginPath();
   ctx.arc(0, 0, edge, 0, TAU);
   ctx.strokeStyle = '#839e9a';
-  ctx.lineWidth = 0.75;
+  ctx.lineWidth = 0.75 * fine;
   ctx.stroke();
   for (const trail of graticule) {
     ctx.beginPath();
@@ -310,28 +356,56 @@ export function drawGlobe(
       started = true;
     }
     ctx.strokeStyle = 'rgba(159,197,202,.32)';
-    ctx.lineWidth = 0.57;
+    ctx.lineWidth = (0.57 - 0.12 * detail) * fine;
     ctx.stroke();
   }
   fieldStars.forEach((star, index) => {
     const p = project(star);
     if (p.z > 13)
-      circle(p.x, p.y, index % 13 === 0 ? 1.15 : index % 4 === 0 ? 0.8 : 0.52, 'rgba(205,228,223,.68)');
+      circle(p.x, p.y, fine * (index % 13 === 0 ? 1.15 : index % 4 === 0 ? 0.8 : 0.52), 'rgba(205,228,223,.68)');
   });
+  ctx.restore();
   const stars = orion.map(project);
   for (const [a, b] of connections) {
-    if (stars[a].z > 14 && stars[b].z > 14) stroke(stars[a], stars[b], 'rgba(235,218,164,.72)', 0.85);
+    if (stars[a].z > 14 && stars[b].z > 14)
+      stroke(stars[a], stars[b], `rgba(235,218,164,${.72 - .42 * chart})`, 0.85 * fine);
+  }
+
+  // A junction can belong to both the incoming and outgoing chapter. Draw its glint once.
+  const accents = new Array<number>(stars.length).fill(0);
+  for (const [chapter, path] of chapterLines) {
+    // All three routes are faintly marked on the home globe before one comes into focus.
+    const weight = unit(.20 * hardware + (framing?.highlights?.[chapter] ?? 0));
+    if (weight === 0) continue;
+    path.forEach((index, i) => {
+      const endpoint = i === 0 || i === path.length - 1;
+      accents[index] = unit(accents[index] + weight * (endpoint ? 1 : .4));
+      if (i === 0) return;
+      const a = stars[path[i - 1]], b = stars[index];
+      if (a.z > 14 && b.z > 14) stroke(a, b, `rgba(255,219,148,${weight})`, 1.35 * fine);
+    });
   }
   stars.forEach((p, i) => {
     if (p.z <= 14) return;
-    const size = i === 0 || i === 7 ? 5.2 : i === 2 || i === 6 ? 3.9 : 2.75;
+    const accent = accents[i];
+    const magnitude = i === 0 || i === 7 ? 5.2 : i === 2 || i === 6 ? 3.9 : 2.75;
+    const base = magnitude * (1 - .36 * chart);
+    const size = fine * (base + (7.5 - base) * accent);
+    ctx.save();
+    ctx.globalAlpha *= 1 - .49 * chart * (1 - accent);
     const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, size * 2.8);
     halo.addColorStop(0, 'rgba(255,224,162,.43)');
     halo.addColorStop(1, 'rgba(255,224,162,0)');
     circle(p.x, p.y, size * 2.8, halo);
     glint(p, size, '#ffedbe');
     circle(p.x, p.y, size * 0.24, '#fff9db');
+    ctx.restore();
   });
-  for (let i = split; i < surfaces.length; i++) drawBand(surfaces[i]);
-  spindle(northIsNear ? 1 : -1);
+  if (hardware > 0) {
+    ctx.save();
+    ctx.globalAlpha *= hardware;
+    for (let i = split; i < surfaces.length; i++) drawBand(surfaces[i]);
+    spindle(northIsNear ? 1 : -1);
+    ctx.restore();
+  }
 }

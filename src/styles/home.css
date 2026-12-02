@@ -1,0 +1,76 @@
+.home-page main {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-bottom: 0;
+  background-color: var(--night);
+  background-image:
+    radial-gradient(1px 1px at 19% 34%, #aebdc6a6 80%, transparent),
+    radial-gradient(1.3px 1.3px at 74% 66%, #ddcead87 76%, transparent),
+    radial-gradient(1px 1px at 47% 12%, #afc3ce6e 78%, transparent);
+  background-size: 193px 241px, 331px 269px, 263px 183px;
+}
+.home-page .hero {
+  overflow: visible;
+  background: transparent;
+  border-bottom-color: transparent;
+}
+.home-page .hero::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: radial-gradient(ellipse at 78% 52%, #1e3541 0%, #112332 36%, var(--night) 72%);
+  opacity: var(--hero-surface, 1);
+  pointer-events: none;
+}
+.home-page .hero::before { z-index: -1; opacity: calc(.6 * var(--hero-surface, 1)); }
+.home-page .hero-frame {
+  min-height: calc(100svh - var(--home-top, 4.8rem) - 2px);
+  align-content: center;
+}
+.home-page .hero-copy { opacity: var(--hero-surface, 1); }
+.globe-backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.home-page .instrument { transform-origin: center; }
+.globe-backdrop:not([hidden]) ~ .hero-frame .instrument { visibility: hidden; }
+.home-page .instrument[inert] { pointer-events: none; }
+.experience-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: #f5efdf;
+}
+#project-experience { min-height: calc(100svh - 4.75rem - 1px); }
+.home-index-band {
+  position: relative;
+  color: var(--ink);
+  background: var(--paper);
+  border-top: 2px solid #b68c54;
+}
+.home-index-band .home-index { border-bottom: 0; }
+
+@media (max-width: 38rem) {
+  .home-page { --home-top: 7rem; }
+}
+
+@media (max-height: 40rem) {
+  .home-page .hero-frame { padding-block: 1rem; }
+  .home-page .instrument-slot { max-width: 62svh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.home-page { scroll-snap-type: y mandatory; }
+  .home-page .hero { scroll-margin-top: var(--home-top, 4.8rem); }
+  .home-page .hero, .experience-stage {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .home-page .site-footer { scroll-snap-align: end; }
+}

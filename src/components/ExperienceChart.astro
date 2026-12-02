@@ -1,0 +1,122 @@
+---
+import type { ExperienceStage } from '../data/experience';
+
+interface Props { stage: ExperienceStage }
+const { stage } = Astro.props;
+const descendsRight = stage.id === 'internships';
+---
+<div class="wrap experience-chart">
+  <h2 id={stage.id + '-title'} data-en={stage.english}>{stage.title}</h2>
+  <div class:list={['chart-plot', { 'descends-right': descendsRight }]}>
+    <div class="chart-connection" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <line x1={descendsRight ? 0 : 100} y1="0" x2={descendsRight ? 100 : 0} y2="100" vector-effect="non-scaling-stroke" />
+      </svg>
+    </div>
+    {stage.points.map(({ label, labelEn, description }, index) => (
+      <dl class:list={['chart-node', index === 0 ? 'upper' : 'lower']}>
+        <dt><span class="chart-star" aria-hidden="true"></span><span data-en={labelEn}>{label}</span></dt>
+        <dd>
+          {description ? <span data-translate>{description}</span> : <>
+            <span aria-hidden="true">——</span>
+            <span class="visually-hidden" data-en="Details to come">待补充</span>
+          </>}
+        </dd>
+      </dl>
+    ))}
+  </div>
+</div>
+
+<style>
+  .experience-chart {
+    flex: 1;
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: clamp(2rem, 5svh, 4rem);
+    padding-block: clamp(2rem, 6svh, 5rem);
+    color: #f5f1e6;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: clamp(.75rem, 1.8vw, 1.75rem);
+    font: 500 clamp(2.5rem, 5.2vw, 5rem)/1.12 var(--serif);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  h2::before { content: ''; flex: 0 0 clamp(1.5rem, 3vw, 3rem); height: 1px; background: #bc9c68; }
+  .chart-plot {
+    --star-axis: clamp(.8rem, 1.4vw, 1.3rem);
+    --star-size: clamp(1.6rem, 3vw, 2.65rem);
+    display: grid;
+    grid-template-columns: 12% 48% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    width: 94%;
+    justify-self: end;
+  }
+  .chart-connection {
+    grid-area: 1 / 2;
+    position: relative;
+    transform: translateY(var(--star-axis));
+    pointer-events: none;
+  }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  line { stroke: #dcb878; stroke-width: 1.3; }
+  .chart-node { position: relative; min-width: 0; margin: 0; }
+  .upper {
+    grid-area: 1 / 3;
+    padding-inline-start: calc(var(--star-size) * .78);
+    padding-bottom: clamp(2.8rem, 12svh, 8rem);
+  }
+  .lower {
+    grid-area: 2 / 2 / 3 / -1;
+    padding-top: calc(var(--star-axis) + var(--star-size) * .65);
+  }
+  .descends-right { grid-template-rows: auto clamp(4.5rem, 16svh, 10rem) auto; }
+  .descends-right .chart-connection { grid-area: 2 / 2; transform: none; }
+  .descends-right .upper {
+    grid-area: 1 / 2 / 2 / -1;
+    padding: 0 0 calc(var(--star-size) * .8);
+  }
+  .descends-right .lower { grid-area: 3 / 3; padding-top: calc(var(--star-size) * .8); }
+  .descends-right .upper .chart-star { top: 100%; }
+  .descends-right .lower .chart-star { top: 0; }
+  dt { font: 500 clamp(1.25rem, 2.3vw, 2.15rem)/1.18 var(--serif); overflow-wrap: anywhere; }
+  dd { max-width: 38ch; margin: .55rem 0 0; color: #d2dcd9; line-height: 1.6; overflow-wrap: anywhere; }
+  dd [aria-hidden] { color: #c9ad7f; }
+  .chart-star {
+    position: absolute;
+    left: 0; top: var(--star-axis);
+    width: var(--star-size); aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 1px solid rgb(229 198 139 / .44);
+    border-radius: 50%;
+    background: radial-gradient(circle, #eabd796c, #1c3042 59%, #122638 65%);
+    box-shadow: 0 0 1.5rem #e5b86b2e;
+  }
+  .chart-star::before {
+    content: ''; position: absolute; inset: 6%;
+    background: #ffebbc;
+    clip-path: polygon(50% 0, 57% 40%, 90% 50%, 57% 57%, 50% 100%, 42% 58%, 10% 50%, 42% 41%);
+  }
+  /* The canvas supplies the line and starlight when the chart is attached to the sphere. */
+  :global([data-sky-chart]) svg { visibility: hidden; }
+  :global([data-sky-chart]) .chart-node {
+    transform: translate(var(--point-x, 0px), var(--point-y, 0px));
+  }
+  :global([data-sky-chart]) .chart-star { background: transparent; box-shadow: none; }
+  :global([data-sky-chart]) .chart-star::before { display: none; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 42rem) {
+    .chart-plot { width: 100%; grid-template-columns: 7% 46% minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    h2 { transform: translateY(var(--chart-shift, 0px)); }
+    h2, .upper { opacity: var(--chart-visibility, 1); }
+    svg { clip-path: inset(0 0 0 calc((1 - var(--chart-visibility, 1)) * 100%)); }
+    .descends-right svg { clip-path: inset(0 calc((1 - var(--chart-visibility, 1)) * 100%) 0 0); }
+    .lower { opacity: clamp(0, calc((var(--chart-visibility, 1) - .22) / .78), 1); }
+  }
+</style>

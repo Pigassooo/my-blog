@@ -1,16 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Constellation from '../components/Constellation.astro';
-import EntryList from '../components/EntryList.astro';
+import ExperienceChart from '../components/ExperienceChart.astro';
 import SectionGlyph from '../components/SectionGlyph.astro';
+import { stages } from '../data/experience';
 import { profile } from '../data/profile';
-import { getFeaturedProjects, getPosts } from '../lib/content';
 import { sitePath } from '../lib/paths';
-
-const [projects, posts] = await Promise.all([getFeaturedProjects(), getPosts()]);
+import '../styles/home.css';
 ---
-<Layout title={profile.name} titleEn={profile.nameEn}>
+<Layout title={profile.name} titleEn={profile.nameEn} home>
   <section class="hero" aria-labelledby="hero-title">
+    <canvas class="globe-backdrop" aria-hidden="true" hidden></canvas>
     <div class="wrap hero-frame">
       <div class="hero-copy">
         <p class="hero-kicker" data-en="Projects and writing">个人作品与写作</p>
@@ -21,26 +21,31 @@ const [projects, posts] = await Promise.all([getFeaturedProjects(), getPosts()])
       <div class="instrument-slot"><Constellation /></div>
     </div>
   </section>
-  <nav class="wrap home-index" aria-label="内容目录" data-en-aria-label="Explore the site">
-    <a href={sitePath('/projects/')}>
-      <SectionGlyph kind="projects" />
-      <div><strong data-en="Projects">作品集</strong><span data-en="Case studies and development retrospectives">项目案例与开发复盘</span></div>
-    </a>
-    <a href={sitePath('/writing/')}>
-      <SectionGlyph kind="writing" />
-      <div><strong data-en="Writing">文章</strong><span data-en="Technical articles and personal essays">技术写作与个人随笔</span></div>
-    </a>
-  </nav>
-  {projects.length > 0 && (
-    <section class="wrap selection">
-      <div class="section-head"><h2 data-en="Featured projects">精选作品</h2><a href={sitePath('/projects/')} data-en="All projects">全部作品</a></div>
-      <EntryList kind="projects" entries={projects.slice(0, 3)} />
+  {stages.map(stage => (
+    <section class="experience-stage" id={stage.id} aria-labelledby={stage.id + '-title'}>
+      <ExperienceChart stage={stage} />
+      {stage.id === 'project-experience' && (
+        <div class="home-index-band">
+          <nav class="wrap home-index" aria-label="内容目录" data-en-aria-label="Explore the site">
+            <a href={sitePath('/projects/')}>
+              <SectionGlyph kind="projects" />
+              <div><strong data-en="Projects">作品集</strong><span data-en="Case studies and development retrospectives">项目案例与开发复盘</span></div>
+            </a>
+            <a href={sitePath('/writing/')}>
+              <SectionGlyph kind="writing" />
+              <div><strong data-en="Writing">文章</strong><span data-en="Technical articles and personal essays">技术写作与个人随笔</span></div>
+            </a>
+          </nav>
+        </div>
+      )}
     </section>
-  )}
-  {posts.length > 0 && (
-    <section class="wrap selection">
-      <div class="section-head"><h2 data-en="Recent articles">近期文章</h2><a href={sitePath('/writing/')} data-en="All articles">全部文章</a></div>
-      <EntryList kind="writing" entries={posts.slice(0, 3)} />
-    </section>
-  )}
+  ))}
 </Layout>
+
+<script>
+  import { enableStageScrolling } from '../lib/home-scroll';
+  import { enableHomeScene } from '../lib/home-scene';
+
+  enableHomeScene();
+  enableStageScrolling();
+</script>

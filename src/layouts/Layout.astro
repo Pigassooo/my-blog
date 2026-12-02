@@ -11,6 +11,7 @@ interface Props {
   description?: string;
   descriptionEn?: string;
   article?: boolean;
+  home?: boolean;
 }
 
 const {
@@ -19,6 +20,7 @@ const {
   description = `${profile.name}的个人作品与文章。`,
   descriptionEn = `Projects and writing by ${profile.nameEn}.`,
   article = false,
+  home = false,
 } = Astro.props;
 const navigation = [
   { label: '首页', labelEn: 'Home', path: '/' },
@@ -31,7 +33,7 @@ const pageTitle = title === profile.name ? title : title + ' · ' + profile.name
 const pageTitleEn = titleEn === profile.nameEn ? titleEn : titleEn && `${titleEn} · ${profile.nameEn}`;
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class:list={{ 'home-page': home }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

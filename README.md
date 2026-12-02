@@ -18,8 +18,9 @@ npm run dev
 | 目录或文件 | 用途 |
 | --- | --- |
 | `drafts/` | 保存完整旧稿、笔记和配图，保留原有相对路径。`_legacy/` 保存 MkDocs 配置和旧构建快照。整个目录都在网站构建范围之外。 |
-| `src/content/projects/` | 准备公开的作品案例。设为 `featured: true` 后可出现在首页。 |
-| `src/content/writing/` | 准备公开的文章。按日期倒序列出，首页显示最新三篇。 |
+| `src/content/projects/` | 准备公开的作品案例，从首页底部的「作品集」进入。 |
+| `src/content/writing/` | 准备公开的文章，从首页底部的「文章」进入，按日期倒序列出。 |
+| `src/data/experience.ts` | 首页的学习、实习和项目经历。每段星图的两个端点各有一个可选的 `description`，填写中文介绍即可，留空时显示「——」。 |
 | `src/data/profile.ts` | GitHub、个人介绍、联系邮箱和简历路径。站点与翻译接口共用的中英文姓名保存在同目录的 `author-name.mjs`。 |
 | `src/layouts/`、`src/components/`、`src/pages/` | 站点布局、可复用组件和页面。 |
 

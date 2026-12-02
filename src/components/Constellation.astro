@@ -52,7 +52,12 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
   import { drawGlobe } from './celestialGlobe';
 
   class OrionGlobe extends HTMLElement {
+    readonly orientation = { yaw: 0, pitch: 0 };
     private dispose?: () => void;
+    private refresh?: () => void;
+
+    static observedAttributes = ['inert'];
+    attributeChangedCallback() { this.refresh?.(); }
 
     connectedCallback() {
       const view = this.querySelector<HTMLElement>('.instrument-view');
@@ -62,8 +67,7 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
 
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
       let automatic = !motion.matches;
-      let yaw = 0;
-      let pitch = 0;
+      const pose = this.orientation;
       let frame = 0;
       let previous = 0;
       let drag: { id: number; x: number; y: number } | null = null;
@@ -71,21 +75,22 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
       let visible = initialBox.bottom > 0 && initialBox.top < window.innerHeight;
       const events = new AbortController();
       const { signal } = events;
+      const globe = this;
       const interactiveLabel = '黄铜天球仪，内绘猎户座。方向键旋转，空格键暂停或继续，Home 键复位。';
       const interactiveLabelEn = 'A brass celestial globe depicting Orion. Use the arrow keys to rotate, Space to pause or resume, and Home to reset.';
 
       function paint() {
-        if (ctx && canvas) drawGlobe(ctx, canvas.width, canvas.height, yaw, pitch);
+        if (ctx && canvas) drawGlobe(ctx, pose);
       }
       function tick(now: number) {
         frame = 0;
         if (!visible || document.hidden) return;
-        if (automatic && !drag && previous) {
-          yaw += Math.min(now - previous, 64) * 0.00012;
+        if (automatic && !drag && !globe.inert && previous) {
+          pose.yaw += Math.min(now - previous, 64) * 0.00012;
         }
         previous = now;
         paint();
-        if (automatic && !drag) queue();
+        if (automatic && !drag && !globe.inert) queue();
       }
       function queue() {
         if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
@@ -97,20 +102,21 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
         queue();
       }
       function rotate(x: number, y: number) {
-        yaw += x;
-        pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + y));
+        pose.yaw += x;
+        pose.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pose.pitch + y));
         queue();
       }
       function resize() {
         if (!view || !canvas) return;
-        const rect = view.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
+        const { clientWidth, clientHeight } = view;
+        if (!clientWidth || !clientHeight) return;
         const density = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(rect.width * density);
-        canvas.height = Math.round(rect.height * density);
+        canvas.width = Math.round(clientWidth * density);
+        canvas.height = Math.round(clientHeight * density);
         if (visible && !document.hidden) paint();
       }
 
+      this.refresh = refreshAnimation;
       resize();
       queue();
       this.setAttribute('data-ready', '');
@@ -140,8 +146,8 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
               rotate(0, -step);
               break;
             case 'Home':
-              yaw = 0;
-              pitch = 0;
+              pose.yaw = 0;
+              pose.pitch = 0;
               refreshAnimation();
               break;
             case ' ':
@@ -211,6 +217,7 @@ const fallbackStars = [[29,33],[43,22],[62,32],[58,50],[52,53],[45,56],[34,72],[
 
     disconnectedCallback() {
       this.dispose?.();
+      this.refresh = undefined;
     }
   }
   if (!customElements.get('orion-globe')) customElements.define('orion-globe', OrionGlobe);
